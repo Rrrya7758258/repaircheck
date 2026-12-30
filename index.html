@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RepairCheck｜批次維修簽修預審</title>
+<style>
+:root{--bg:#f4f7fb;--ink:#172033;--muted:#667085;--line:#e3e8ef;--blue:#2457d6;--blue2:#eaf0ff;--green:#16834a;--greenbg:#eaf7ef;--red:#bd2c35;--redbg:#fff0f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif}
+header{background:#14213d;color:white;padding:20px max(20px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:800;font-size:21px}.brand small{display:block;color:#b8c7e8;font-size:11px;letter-spacing:1.3px;margin-top:4px}.pill{border:1px solid #526486;border-radius:99px;padding:6px 10px;font-size:12px;color:#d9e4ff}
+main{max-width:1180px;margin:24px auto;padding:0 18px 48px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:21px;margin-bottom:18px;box-shadow:0 5px 22px #1c2b4a08}
+h1{font-size:25px;margin:0 0 7px}h2{font-size:17px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 17px}
+.toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.control{min-width:180px}.control label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}input,textarea{width:100%;border:1px solid #cfd7e3;border-radius:8px;padding:10px 11px;font:inherit;font-size:13px;color:var(--ink);background:white}input:focus,textarea:focus{outline:2px solid #2457d622;border-color:var(--blue)}button{border:0;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:700;cursor:pointer}.primary{background:var(--blue);color:white}.secondary{background:#eef1f6;color:#344054}.danger{background:#fff0f0;color:#a4262d}.primary:disabled{opacity:.45;cursor:not-allowed}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.stat{background:#f6f8fb;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:115px}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--muted)}
+.machine{border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}.machine-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f8faff;padding:11px 14px}.machine-head strong{font-size:14px}.status{font-size:11px;font-weight:800;padding:5px 9px;border-radius:99px}.pending{background:#eef1f6;color:#667085}.pass{background:var(--greenbg);color:var(--green)}.reject{background:var(--redbg);color:var(--red)}
+.fields{padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field label{display:block;font-size:11px;font-weight:700;margin-bottom:5px}.field label em{font-style:normal;color:var(--red)}.field.wide{grid-column:span 3}.field textarea{min-height:62px;resize:vertical}.feedback{padding:0 14px 13px;font-size:12px;line-height:1.6}.feedback:empty{display:none}.feedback.bad{color:#a4262d}.feedback.good{color:var(--green)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.output{white-space:pre-wrap;word-break:break-word;background:#f8faff;border:1px solid #dce5fa;border-radius:10px;padding:14px;min-height:90px;font-size:12px;line-height:1.65}.notice{background:#f6f7f9;border-radius:9px;padding:11px;margin-top:13px;color:var(--muted);font-size:11px;line-height:1.6}
+.modal-backdrop{position:fixed;inset:0;background:#10182899;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal-backdrop.show{display:flex}.modal{background:white;border-radius:16px;width:min(680px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 70px #0003}
+.modal-top{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.modal-top h2{margin:0}.modal-body{padding:18px 20px}.modal-message{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 12px}
+.modal textarea{min-height:260px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.55}
+.modal-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:14px}
+.close-btn{background:#eef1f6;color:#344054;padding:7px 10px}
+.alert-list{background:var(--redbg);color:#9e252d;border-radius:10px;padding:12px 14px;font-size:12px;line-height:1.7;margin:12px 0}
+@media(max-width:760px){.fields{grid-template-columns:1fr}.field.wide{grid-column:auto}header{padding:16px 18px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="brand">RepairCheck<small>BATCH REPAIR APPROVAL VALIDATOR</small></div><span class="pill">MVP · 2.0</span></header>
+<main>
+<section class="card">
+<h1>批次維修簽修申請</h1>
+<p class="sub">按本次維修需求設定台數（1–100 台）。每台設備獨立檢查七項必填資料；缺少任何一項即 REJECT，不會影響其他設備的檢查結果。</p>
+<div class="toolbar">
+ <div class="control"><label for="count">本次申請台數（1–100）</label><input id="count" type="number" min="1" max="100" value="1"></div>
+ <button class="primary" id="createBtn">建立／更新設備表單</button>
+ <button class="secondary" id="checkBtn">檢查全部設備</button>
+</div>
+<div class="stats">
+ <div class="stat"><b id="total">1</b><span>總台數</span></div>
+ <div class="stat"><b id="passed">0</b><span>PASS</span></div>
+ <div class="stat"><b id="rejected">0</b><span>REJECT</span></div>
+ <div class="stat"><b id="unchecked">1</b><span>未檢查</span></div>
+</div>
+<div class="notice">提示：若本次有 30 台設備，請輸入 30 後建立表單。每台設備都需填寫自己的 Line、Config、Unit、SN、Failure Station、Failure Symptom、Requirement。建立／更新表單會重建設備欄位，請先複製或保存尚未完成的內容。</div>
+</section>
+<section class="card">
+<h2>設備資料</h2>
+<div id="machines"></div>
+</section>
+<section class="card">
+<h2>提交維修申請</h2>
+<p class="sub">確認每台設備資料填寫正確後，按下方按鍵。系統會先檢查完整性，再開啟可複製的申請內容對話框。</p>
+<div class="actions"><button class="primary" id="submitBtn">確認提交｜檢查並生成申請內容</button><button class="secondary" id="resetBtn">清空全部資料</button></div>
+<div class="notice">重要：PASS 只代表七項必填欄位均有填寫，不代表資料真實性已核實，也不代表 F1 已批准簽修。EPM 仍需按現行流程轉發及取得批准。本原型不保存或上傳資料。</div>
+</section>
+<div class="modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+ <div class="modal">
+  <div class="modal-top"><h2 id="modalTitle">申請內容已準備好</h2><button class="close-btn" id="closeModal">關閉</button></div>
+  <div class="modal-body">
+   <p class="modal-message" id="modalMessage">請複製以下內容，貼到微信或 Teams，再轉發給 EPM。</p>
+   <div class="alert-list" id="modalErrors" style="display:none"></div>
+   <textarea id="modalText" readonly aria-label="可複製的維修申請內容"></textarea>
+   <div class="modal-actions"><button class="secondary" id="editModal">返回修改</button><button class="primary" id="modalCopy">複製申請內容</button></div>
+  </div>
+ </div>
+</div>
+</main>
+<script>
+const fields=[
+ ['line','Line／線體','例如：Line 3'],['config','Config','請輸入 Config'],['unit','Unit','請輸入 Unit'],['sn','SN','請輸入設備序號'],['station','Failure Station','請輸入故障站點'],['symptom','Failure Symptom','描述實際故障現象'],['requirement','Requirement','說明需要 F1 批准的操作或要求']
+];
+const tips={
+ line:'請填寫設備所在的線體或產線編號。',config:'請填寫設備對應的 Config 資訊。',unit:'請填寫設備 Unit 名稱或編號。',sn:'請填寫設備序號（Serial Number）。',station:'請指出發生故障的站點或工站。',symptom:'請描述可觀察到的故障現象、錯誤訊息或異常表現。',requirement:'請說明需要 F1 批准的具體簽修操作或要求。'
+};
+const machines=document.getElementById('machines'), countInput=document.getElementById('count');
+const modal=document.getElementById('resultModal'), modalText=document.getElementById('modalText');
+let message='';
+function makeCard(n){
+ const card=document.createElement('div');card.className='machine';card.dataset.index=n;
+ const head=document.createElement('div');head.className='machine-head';head.innerHTML='<strong>設備 #'+n+'</strong><span class="status pending" id="status-'+n+'">未檢查</span>';card.appendChild(head);
+ const grid=document.createElement('div');grid.className='fields';
+ fields.forEach(([id,label,placeholder])=>{
+  const wrap=document.createElement('div');wrap.className='field'+(['symptom','requirement'].includes(id)?' wide':'');
+  const lab=document.createElement('label');lab.htmlFor=id+'-'+n;lab.innerHTML=label+' <em>*</em>';
+  const el=['symptom','requirement'].includes(id)?document.createElement('textarea'):document.createElement('input');
+  el.id=id+'-'+n;el.placeholder=placeholder;el.addEventListener('input',()=>{setPending(n);refreshStats();});
+  wrap.append(lab,el);grid.appendChild(wrap);
+ });
+ card.appendChild(grid);const feedback=document.createElement('div');feedback.className='feedback';feedback.id='feedback-'+n;card.appendChild(feedback);machines.appendChild(card);
+}
+function build(){
+ let count=Number(countInput.value);
+ if(!Number.isInteger(count)||count<1||count>100){alert('請輸入 1 至 100 之間的整數。');return;}
+ machines.innerHTML='';for(let i=1;i<=count;i++)makeCard(i);
+ message='';refreshStats();
+}
+function getValue(id,n){return document.getElementById(id+'-'+n).value.trim();}
+function setPending(n){const s=document.getElementById('status-'+n);s.className='status pending';s.textContent='待檢查';document.getElementById('feedback-'+n).textContent='';}
+function refreshStats(){
+ const total=machines.children.length;let pass=0,reject=0,unchecked=0;
+ for(let n=1;n<=total;n++){const s=document.getElementById('status-'+n);if(s.classList.contains('pass'))pass++;else if(s.classList.contains('reject'))reject++;else unchecked++;}
+ document.getElementById('total').textContent=total;document.getElementById('passed').textContent=pass;document.getElementById('rejected').textContent=reject;document.getElementById('unchecked').textContent=unchecked;
+}
+function showModal(){modal.classList.add('show');}
+function closeModal(){modal.classList.remove('show');}
+function submitAll(){
+ const total=machines.children.length;if(!total)return;
+ const passed=[], errors=[];
+ for(let n=1;n<=total;n++){
+  const missing=fields.filter(([id])=>!getValue(id,n));
+  const status=document.getElementById('status-'+n),feedback=document.getElementById('feedback-'+n);
+  if(missing.length){
+   status.className='status reject';status.textContent='REJECT';
+   feedback.className='feedback bad';
+   feedback.textContent='缺少 '+missing.length+' 項：'+missing.map(([id,label])=>label+'（'+tips[id]+'）').join('；');
+   errors.push('設備 #'+n+'：缺少 '+missing.map(([,label])=>label).join('、'));
+  }else{
+   status.className='status pass';status.textContent='PASS';feedback.className='feedback good';feedback.textContent='7 / 7 項資料完整。';
+   passed.push({n,vals:fields.map(([id])=>getValue(id,n))});
+  }
+ }
+ refreshStats();
+ const errorsBox=document.getElementById('modalErrors');
+ if(errors.length){
+  document.getElementById('modalTitle').textContent='尚未符合提交條件';
+  document.getElementById('modalMessage').textContent='發現資料缺漏。請按「返回修改」補齊所有設備資料；本次不會生成可轉發的正式申請內容。';
+  errorsBox.style.display='block';errorsBox.textContent=errors.join('\n');
+  modalText.value='請先補齊以上缺漏資料，再重新提交。';document.getElementById('modalCopy').disabled=true;
+ }else{
+  document.getElementById('modalTitle').textContent='申請內容已準備好';
+  document.getElementById('modalMessage').textContent='全部 '+total+' 台設備的七項資料均已填寫。請複製以下內容，貼到微信或 Teams，再轉發給 EPM。';
+  errorsBox.style.display='none';
+  message='Repair Sign-off Approval Request\n\nTotal units: '+passed.length+'\n\n'+passed.map(({n,vals})=>'[Unit '+n+']\nLine: '+vals[0]+'\nConfig: '+vals[1]+'\nUnit: '+vals[2]+'\nSN: '+vals[3]+'\nFailure Station: '+vals[4]+'\nFailure Symptom: '+vals[5]+'\nRequirement: '+vals[6]).join('\n\n')+'\n\nPlease review and advise whether the repair sign-off can be approved. Thank you.';
+  modalText.value=message;document.getElementById('modalCopy').disabled=false;
+ }
+ showModal();
+}
+async function copyMessage(){
+ if(!message)return;
+ try{await navigator.clipboard.writeText(message);}
+ catch(e){modalText.focus();modalText.select();document.execCommand('copy');}
+ document.getElementById('modalCopy').textContent='已複製 ✓';
+ setTimeout(()=>document.getElementById('modalCopy').textContent='複製申請內容',1500);
+}
+document.getElementById('createBtn').addEventListener('click',build);
+document.getElementById('submitBtn').addEventListener('click',submitAll);
+document.getElementById('closeModal').addEventListener('click',closeModal);
+document.getElementById('editModal').addEventListener('click',closeModal);
+document.getElementById('modalCopy').addEventListener('click',copyMessage);
+modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
+document.getElementById('resetBtn').addEventListener('click',()=>{countInput.value=1;build();closeModal();});
+build();
+</script>
+</body></html>
